@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Останній Вогник — Виживання</title>
+  <style>
+    :root {
+      --bg: #0f1318;
+      --card: #181f27;
+      --card-border: #28323e;
+      --text: #eef2f6;
+      --muted: #8b9bb0;
+      --accent: #f97316;
+      --accent-glow: rgba(249, 115, 22, 0.25);
+      --green: #22c55e;
+      --blue: #38bdf8;
+      --red: #ef4444;
+      --yellow: #eab308;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #080a0d;
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      min-height: 100dvh;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 440px;
+      min-height: 100dvh;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      border-left: 1px solid var(--card-border);
+      border-right: 1px solid var(--card-border);
+      position: relative;
+    }
+
+    /* Верхня панель */
+    header {
+      padding: 14px 16px;
+      background: #13181f;
+      border-bottom: 1px solid var(--card-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .day-badge {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+
+    .sub-info {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .reset-btn {
+      background: transparent;
+      border: 1px solid var(--card-border);
+      color: var(--muted);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .reset-btn:active {
+      background: var(--card);
+    }
+
+    /* Ресурси */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      padding: 12px 14px;
+      background: #12171e;
+      border-bottom: 1px solid var(--card-border);
+    }
+
+    .stat-box {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 8px 6px;
+      text-align: center;
+    }
+
+    .stat-icon {
+      font-size: 16px;
+      margin-bottom: 2px;
+    }
+
+    .stat-val {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    /* Основний контент */
+    main {
+      flex: 1;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+      padding-bottom: 92px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Вогнище */
+    .fire-zone {
+      text-align: center;
+      padding: 16px 14px;
+      background: radial-gradient(circle at center, var(--accent-glow) 0%, var(--card) 72%);
+    }
+
+    .fire-emoji {
+      font-size: 46px;
+      display: inline-block;
+      transition: transform 0.25s ease, filter 0.25s ease;
+    }
+
+    .fire-dead {
+      filter: grayscale(1) opacity(0.4);
+      transform: scale(0.8);
+    }
+
+    .bar-wrap {
+      width: 100%;
+      height: 10px;
+      background: #0c1015;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 10px 0 6px;
+      border: 1px solid var(--card-border);
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #ef4444, #f97316, #eab308);
+      transition: width 0.25s ease;
+    }
+
+    .bar-fill.hp {
+      background: linear-gradient(90deg, #dc2626, #22c55e);
+    }
+
+    /* Кнопки дій */
+    .btn {
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: 12px;
+      border: none;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+      color: #fff;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn-fire {
+      background: #ea580c;
+    }
+
+    .btn-build {
+      background: #2563eb;
+    }
+
+    .btn-heal {
+      background: #16a34a;
+    }
+
+    .btn-forest {
+      background: #0d9488;
+    }
+
+    .btn-risk {
+      background: #b91c1c;
+    }
+
+    .btn-cost {
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(0, 0, 0, 0.28);
+      padding: 4px 8px;
+      border-radius: 8px;
+    }
+
+    .actions-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Журнал подій */
+    .log-box {
+      background: #11161d;
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 1.45;
+      max-height: 135px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .log-item {
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      padding-bottom: 4px;
+    }
+
+    .log-item:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .log-good { color: #86efac; }
+    .log-bad { color: #fca5a5; }
+    .log-warn { color: #fde047; }
+
+    /* Нижня навігація */
+    nav {
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      max-width: 440px;
+      background: #13181f;
+      border-top: 1px solid var(--card-border);
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.25fr;
+      gap: 8px;
+      padding: 10px 12px;
+      z-index: 10;
+    }
+
+    .nav-btn {
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 10px 6px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .nav-btn.active {
+      color: #fff;
+      border-color: var(--accent);
+      background: #232b36;
+    }
+
+    .nav-night {
+      background: linear-gradient(135deg, #7f1d1d, #b91c1c);
+      color: #fff;
+      border: 1px solid #ef4444;
+    }
+
+    .nav-night:active {
+      transform: scale(0.97);
+    }
+
+    /* Екран поразки */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 10, 13, 0.92);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      z-index: 50;
+    }
+
+    .overlay.show {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 22px;
+      max-width: 360px;
+      width: 100%;
+      text-align: center;
+    }
+
+    .modal h2 {
+      font-size: 22px;
+      margin-bottom: 8px;
+      color: var(--red);
+    }
+
+    .modal p {
+      color: var(--muted);
+      font-size: 14px;
+      margin-bottom: 18px;
+      line-height: 1.5;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <div class="day-badge" id="dayText">День 1</div>
+        <div class="sub-info" id="threatText">Загроза вночі: ~4 зомбі</div>
+      </div>
+      <button class="reset-btn" onclick="resetGame()">Скинути</button>
+    </header>
+
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-icon">❤️</div>
+        <div class="stat-val" id="hpVal">100</div>
+        <div class="stat-label">База</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-icon">🪵</div>
+        <div class="stat-val" id="woodVal">6</div>
+        <div class="stat-label">Дрова</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-icon">🥫</div>
+        <div class="stat-val" id="foodVal">4</div>
+        <div class="stat-label">Їжа</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-icon">🛡️</div>
+        <div class="stat-val" id="defVal">2</div>
+        <div class="stat-label">Захист</div>
+      </div>
+    </div>
+
+    <main>
+      <!-- ВКЛАДКА: БАЗА -->
+      <section id="tabBase" class="actions-stack">
+        <div class="card fire-zone">
+          <div class="fire-emoji" id="fireIcon">🔥</div>
+          <div style="font-weight: 700; margin-top: 4px;" id="fireStatus">Вогнище палає</div>
+          <div class="bar-wrap">
+            <div class="bar-fill" id="fireBar" style="width: 70%;"></div>
+          </div>
+          <div class="sub-info" id="fireSub">Тепло та мораль: 70% (відлякує зомбі вночі)</div>
+        </div>
+
+        <div class="card actions-stack">
+          <div class="card-title">
+            <span>Дії на базі</span>
+            <span class="sub-info" id="energyText">Сили на вилазки: 3/3</span>
+          </div>
+
+          <button class="btn btn-fire" id="btnFeedFire" onclick="feedFire()">
+            <span>🔥 Підкинути дров у вогонь</span>
+            <span class="btn-cost">-2 🪵 | +30% вогню</span>
+          </button>
+
+          <button class="btn btn-build" id="btnFortify" onclick="buildDefense()">
+            <span>🧱 Зміцнити барикади</span>
+            <span class="btn-cost">-3 🪵 | +2 🛡️</span>
+          </button>
+
+          <button class="btn btn-heal" id="btnEat" onclick="eatAndRepair()">
+            <span>🍲 Поїсти та підлатати табір</span>
+            <span class="btn-cost">-2 🥫 | +20 ❤️</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ВКЛАДКА: ЛІС -->
+      <section id="tabForest" class="actions-stack hidden">
+        <div class="card">
+          <div class="card-title">
+            <span>🌲 Вилазка в ліс</span>
+            <span class="sub-info" id="forestEnergy">Сили: 3/3</span>
+          </div>
+          <p class="sub-info" style="margin-bottom: 12px; line-height: 1.4;">
+            Удень можна зробити до 3 вилазок. Вночі сили відновлюються, якщо вистачає їжі.
+          </p>
+
+          <div class="actions-stack">
+            <button class="btn btn-forest" id="btnChop" onclick="scavenge('wood')">
+              <span>🪓 Нарубати дров</span>
+              <span class="btn-cost">+3..5 🪵 | Ризик 20%</span>
+            </button>
+
+            <button class="btn btn-forest" id="btnSearchFood" onclick="scavenge('food')">
+              <span>🎒 Шукати припаси в хащах</span>
+              <span class="btn-cost">+2..4 🥫 | Ризик 25%</span>
+            </button>
+
+            <button class="btn btn-risk" id="btnDeepRaid" onclick="scavenge('deep')">
+              <span>🏚️ Закинутий будинок у глибині</span>
+              <span class="btn-cost">+🪵 +🥫 +🛡️ | Ризик 45%</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ЖУРНАЛ ПОДІЙ -->
+      <div class="card" style="padding: 10px 12px;">
+        <div class="card-title" style="margin-bottom: 6px; font-size: 13px;">
+          <span>📜 Події таборового журналу</span>
+        </div>
+        <div class="log-box" id="logBox"></div>
+      </div>
+    </main>
+
+    <!-- НИЖНЄ МЕНЮ -->
+    <nav>
+      <button class="nav-btn active" id="navBase" onclick="switchTab('base')">
+        <span>🏕️</span>
+        <span>База</span>
+      </button>
+      <button class="nav-btn" id="navForest" onclick="switchTab('forest')">
+        <span>🌲</span>
+        <span>Ліс</span>
+      </button>
+      <button class="nav-btn nav-night" onclick="nextNight()">
+        <span>🌙</span>
+        <span>Наступна ніч</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- МОДАЛКА ПРОГРАШУ -->
+  <div class="overlay" id="gameOverOverlay">
+    <div class="modal">
+      <h2>💀 База впала</h2>
+      <p id="gameOverText">Зомбі прорвали оборону. Ви протрималися 1 днів.</p>
+      <button class="btn btn-fire" style="justify-content: center;" onclick="resetGame()">
+        Почати заново
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'last_ember_survival_v1';
+
+    const defaultState = () => ({
+      day: 1,
+      hp: 100,
+      wood: 6,
+      food: 4,
+      defense: 2,
+      fire: 70,
+      energy: 3,
+      maxEnergy: 3,
+      tab: 'base',
+      gameOver: false,
+      logs: [
+        { text: 'Ви розбили невеликий табір. Підтримуйте вогонь і готуйтеся до ночі.', type: 'warn' }
+      ]
+    });
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        return { ...defaultState(), ...JSON.parse(raw) };
+      } catch (e) {
+        return defaultState();
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function addLog(text, type = '') {
+      state.logs.unshift({ text, type });
+      if (state.logs.length > 20) state.logs.pop();
+    }
+
+    function getNightThreat() {
+      return Math.floor(3 + state.day * 2.2);
+    }
+
+    function switchTab(tab) {
+      state.tab = tab;
+      saveState();
+      render();
+    }
+
+    // Дії на базі
+    function feedFire() {
+      if (state.wood < 2 || state.fire >= 100 || state.gameOver) return;
+      state.wood -= 2;
+      state.fire = Math.min(100, state.fire + 30);
+      addLog('🔥 Ви підкинули дров. Вогонь розгорівся яскравіше (+30%).', 'good');
+      saveState();
+      render();
+    }
+
+    function buildDefense() {
+      if (state.wood < 3 || state.gameOver) return;
+      state.wood -= 3;
+      state.defense += 2;
+      addLog('🧱 Барикади укріплено (+2 до захисту бази).', 'good');
+      saveState();
+      render();
+    }
+
+    function eatAndRepair() {
+      if (state.food < 2 || state.hp >= 100 || state.gameOver) return;
+      state.food -= 2;
+      state.hp = Math.min(100, state.hp + 20);
+      addLog('🍲 Ви перекусили й підлатали укріплення (+20 здоров’я бази).', 'good');
+      saveState();
+      render();
+    }
+
+    // Вилазки в ліс
+    function scavenge(type) {
+      if (state.energy <= 0 || state.gameOver) return;
+      state.energy -= 1;
+
+      const roll = Math.random();
+
+      if (type === 'wood') {
+        const gained = rand(3, 5);
+        state.wood += gained;
+        if (roll < 0.2) {
+          const dmg = rand(6, 12);
+          state.hp = Math.max(0, state.hp - dmg);
+          addLog(`🪓 Нарубали ${gained} дров, але зачепили блукача (-${dmg} ❤️).`, 'bad');
+        } else {
+          addLog(`🪓 Вдала вилазка: принесли ${gained} оберемків дров.`, 'good');
+        }
+      } else if (type === 'food') {
+        const gained = rand(2, 4);
+        state.food += gained;
+        if (roll < 0.25) {
+          const dmg = rand(8, 15);
+          state.hp = Math.max(0, state.hp - dmg);
+          addLog(`🥫 Знайшли ${gained} консервів, але довелося тікати від зомбі (-${dmg} ❤️).`, 'bad');
+        } else {
+          addLog(`🥫 Обшукали лісову стежку: +${gained} припасів їжі.`, 'good');
+        }
+      } else if (type === 'deep') {
+        if (roll < 0.45) {
+          const dmg = rand(15, 25);
+          state.hp = Math.max(0, state.hp - dmg);
+          const w = rand(1, 3);
+          state.wood += w;
+          addLog(`🏚️ Засідка в будинку! Ледве вирвалися (-${dmg} ❤️), забрали лише ${w} 🪵.`, 'bad');
+        } else {
+          const w = rand(3, 5);
+          const f = rand(2, 4);
+          state.wood += w;
+          state.food += f;
+          state.defense += 1;
+          addLog(`🏚️ Джекпот у закинутому будинку: +${w} 🪵, +${f} 🥫 та +1 🛡️!`, 'good');
+        }
+      }
+
+      checkGameOver();
+      saveState();
+      render();
+    }
+
+    // Нічний напад
+    function nextNight() {
+      if (state.gameOver) return;
+
+      const zombies = getNightThreat();
+      // Вогонь додає бонус до захисту (до +4 при 100% вогню)
+      const fireBonus = Math.floor(state.fire / 25);
+      const totalDefense = state.defense + fireBonus;
+
+      addLog(`🌙 Настала ніч ${state.day}. На табір суне ~${zombies} зомбі...`, 'warn');
+
+      // 1. Споживання їжі вночі
+      if (state.food >= 1) {
+        state.food -= 1;
+      } else {
+        state.hp -= 12;
+        addLog('🍽️ Не вистачило їжі на ніч! Виснаження забрало 12 ❤️ бази.', 'bad');
+      }
+
+      // 2. Бій із зомбі
+      if (totalDefense >= zombies) {
+        addLog(`🛡️ Оборона (${totalDefense}) стримала натиск! Втрат немає.`, 'good');
+        // Невелике зношення барикад на пізніх днях
+        if (state.defense > 1 && Math.random() < 0.45) {
+          state.defense -= 1;
+          addLog('🧱 Частина барикад пошкоджена в бою (-1 🛡️).', 'warn');
+        }
+      } else {
+        const breach = zombies - totalDefense;
+        const damage = breach * rand(6, 9);
+        state.hp -= damage;
+        if (state.defense > 0) state.defense = Math.max(0, state.defense - 1);
+        addLog(`🧟 Прорив! Не вистачило захисту (${totalDefense} проти ${zombies}). База втратила ${damage} ❤️!`, 'bad');
+      }
+
+      // 3. Згасання вогню
+      state.fire = Math.max(0, state.fire - 25);
+      if (state.fire === 0) {
+        state.hp -= 8;
+        addLog('❄️ Вогнище повністю згасло! Холод і темрява послабили табір (-8 ❤️).', 'bad');
+      }
+
+      // 4. Перехід на наступний день
+      state.day += 1;
+      state.energy = state.maxEnergy;
+      state.tab = 'base';
+
+      checkGameOver();
+      saveState();
+      render();
+    }
+
+    function checkGameOver() {
+      if (state.hp <= 0) {
+        state.hp = 0;
+        state.gameOver = true;
+      }
+    }
+
+    function resetGame() {
+      state = defaultState();
+      saveState();
+      render();
+    }
+
+    function rand(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function render() {
+      document.getElementById('dayText').textContent = `День ${state.day}`;
+      document.getElementById('threatText').textContent = `Загроза вночі: ~${getNightThreat()} зомбі`;
+
+      document.getElementById('hpVal').textContent = state.hp;
+      document.getElementById('woodVal').textContent = state.wood;
+      document.getElementById('foodVal').textContent = state.food;
+      document.getElementById('defVal').textContent = state.defense;
+
+      // Вогнище
+      const fireIcon = document.getElementById('fireIcon');
+      const fireStatus = document.getElementById('fireStatus');
+      const fireBar = document.getElementById('fireBar');
+      const fireSub = document.getElementById('fireSub');
+      const fireBonus = Math.floor(state.fire / 25);
+
+      fireBar.style.width = `${state.fire}%`;
+      if (state.fire === 0) {
+        fireIcon.classList.add('fire-dead');
+        fireStatus.textContent = 'Вогонь згас (холодно!)';
+      } else if (state.fire < 35) {
+        fireIcon.classList.remove('fire-dead');
+        fireStatus.textContent = 'Вогонь ледь жевріє';
+      } else {
+        fireIcon.classList.remove('fire-dead');
+        fireStatus.textContent = 'Вогнище палає';
+      }
+      fireSub.textContent = `Тепло: ${state.fire}% (бонус захисту вночі: +${fireBonus} 🛡️)`;
+
+      // Сили
+      document.getElementById('energyText').textContent = `Сили на вилазки: ${state.energy}/${state.maxEnergy}`;
+      document.getElementById('forestEnergy').textContent = `Сили: ${state.energy}/${state.maxEnergy}`;
+
+      // Стан кнопок
+      document.getElementById('btnFeedFire').disabled = state.wood < 2 || state.fire >= 100;
+      document.getElementById('btnFortify').disabled = state.wood < 3;
+      document.getElementById('btnEat').disabled = state.food < 2 || state.hp >= 100;
+
+      const noEnergy = state.energy <= 0;
+      document.getElementById('btnChop').disabled = noEnergy;
+      document.getElementById('btnSearchFood').disabled = noEnergy;
+      document.getElementById('btnDeepRaid').disabled = noEnergy;
+
+      // Вкладки
+      const isBase = state.tab === 'base';
+      document.getElementById('tabBase').classList.toggle('hidden', !isBase);
+      document.getElementById('tabForest').classList.toggle('hidden', isBase);
+      document.getElementById('navBase').classList.toggle('active', isBase);
+      document.getElementById('navForest').classList.toggle('active', !isBase);
+
+      // Логи
+      const logBox = document.getElementById('logBox');
+      logBox.innerHTML = state.logs
+        .map(l => `<div class="log-item ${l.type ? 'log-' + l.type : ''}">${l.text}</div>`)
+        .join('');
+
+      // Модалка поразки
+      const overlay = document.getElementById('gameOverOverlay');
+      if (state.gameOver) {
+        document.getElementById('gameOverText').textContent =
+          `Зомбі прорвали оборону на ${state.day}-й день. Спробуйте краще розподіляти дрова та захист.`;
+        overlay.classList.add('show');
+      } else {
+        overlay.classList.remove('show');
+      }
+    }
+
+    render();
+  </script>
+</body>
+</html>
